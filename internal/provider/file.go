@@ -55,12 +55,14 @@ type fileServer struct {
 type File struct {
 	path              string
 	defaultNamespaces []string
+	pollInterval      time.Duration
 	logger            *slog.Logger
 }
 
-// NewFile creates a file provider for path.
-func NewFile(path string, defaultNamespaces []string, logger *slog.Logger) *File {
-	return &File{path: path, defaultNamespaces: defaultNamespaces, logger: logger}
+// NewFile creates a file provider for path. pollInterval is used when the
+// files cannot be watched with inotify; 0 disables polling.
+func NewFile(path string, defaultNamespaces []string, pollInterval time.Duration, logger *slog.Logger) *File {
+	return &File{path: path, defaultNamespaces: defaultNamespaces, pollInterval: pollInterval, logger: logger}
 }
 
 // Load parses all files. Any error makes the whole result unusable: a file
@@ -226,22 +228,65 @@ func render(path string, raw []byte) ([]byte, error) {
 // Watch calls trigger when a configuration file changes. It watches the
 // directory rather than the files, so that editors and git, which replace a
 // file instead of writing it in place, are noticed too.
+//
+// When inotify is not available (the host's fs.inotify.max_user_instances is
+// used up, or a network filesystem), it logs one warning and polls the files'
+// names, sizes and modification times every pollInterval instead.
 func (f *File) Watch(ctx context.Context, trigger func(reason string)) {
 	dir := f.path
 	if info, err := os.Stat(f.path); err == nil && !info.IsDir() {
 		dir = filepath.Dir(f.path)
 	}
-	for ctx.Err() == nil {
-		if err := f.watchDir(ctx, dir, trigger); err != nil {
-			f.logger.Error("config watch failed, retrying in 30s", "path", dir, "error", err)
-		}
+	err := f.watchDir(ctx, dir, trigger)
+	if ctx.Err() != nil {
+		return
+	}
+	if f.pollInterval <= 0 {
+		f.logger.Warn("cannot watch configuration, changes are picked up by the periodic reconciliation only",
+			"path", dir, "error", err)
+		return
+	}
+	f.logger.Warn("cannot watch configuration with inotify, polling instead",
+		"path", dir, "interval", f.pollInterval, "error", err)
+	trigger("config watch switched to polling") // changes may have been missed
+	f.poll(ctx, trigger)
+}
+
+// poll calls trigger whenever the fingerprint of the configuration changes.
+func (f *File) poll(ctx context.Context, trigger func(string)) {
+	t := time.NewTicker(f.pollInterval)
+	defer t.Stop()
+	last := f.fingerprint()
+	for {
 		select {
 		case <-ctx.Done():
 			return
-		case <-time.After(30 * time.Second):
-			trigger("config watch restarted")
+		case <-t.C:
+			if fp := f.fingerprint(); fp != last {
+				last = fp
+				trigger("config changed (poll)")
+			}
 		}
 	}
+}
+
+// fingerprint summarizes the configuration files: their names, sizes and
+// modification times, or the error that prevents listing them.
+func (f *File) fingerprint() string {
+	files, err := f.files()
+	if err != nil {
+		return "error: " + err.Error()
+	}
+	var b strings.Builder
+	for _, p := range files {
+		info, err := os.Stat(p)
+		if err != nil {
+			fmt.Fprintf(&b, "%s:error;", p)
+			continue
+		}
+		fmt.Fprintf(&b, "%s:%d:%d;", p, info.Size(), info.ModTime().UnixNano())
+	}
+	return b.String()
 }
 
 func (f *File) watchDir(ctx context.Context, dir string, trigger func(string)) error {

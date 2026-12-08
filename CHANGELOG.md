@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.1.1
+
+- File provider: when inotify cannot be used (for example "too many open
+  files" because the host's `fs.inotify.max_user_instances` is used up), log
+  one warning and poll the files every `WATCH_POLL_INTERVAL` (default `5s`)
+  instead of logging an error every 30 seconds.
+
 ## v0.1.0
 
 First release.

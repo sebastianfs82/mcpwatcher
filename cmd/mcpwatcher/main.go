@@ -64,7 +64,7 @@ func main() {
 		watch[spec.SourceDocker] = true
 	}
 	if cfg.ConfigPath != "" {
-		providers[spec.SourceFile] = provider.NewFile(cfg.ConfigPath, cfg.DefaultNamespaces, logger.With("provider", "file"))
+		providers[spec.SourceFile] = provider.NewFile(cfg.ConfigPath, cfg.DefaultNamespaces, cfg.PollInterval, logger.With("provider", "file"))
 		watch[spec.SourceFile] = cfg.WatchConfig
 	}
 

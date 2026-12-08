@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/docker/docker/api/types/container"
 	"github.com/docker/docker/api/types/events"
@@ -154,7 +155,7 @@ servers:
 	writeFile(t, dir, "notes.txt", "ignored")
 	writeFile(t, dir, "empty.json", "")
 
-	got, err := NewFile(dir, []string{"home"}, logger).Load(context.Background())
+	got, err := NewFile(dir, []string{"home"}, 0, logger).Load(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -181,7 +182,7 @@ func TestFileProviderErrors(t *testing.T) {
 	}
 	for name, content := range cases {
 		p := writeFile(t, t.TempDir(), "s.yml", content)
-		if _, err := NewFile(p, nil, logger).Load(context.Background()); err == nil {
+		if _, err := NewFile(p, nil, 0, logger).Load(context.Background()); err == nil {
 			t.Errorf("%s: expected error", name)
 		}
 	}
@@ -189,7 +190,38 @@ func TestFileProviderErrors(t *testing.T) {
 	dir := t.TempDir()
 	writeFile(t, dir, "a.yml", "servers:\n  x:\n    url: http://a/mcp\n")
 	writeFile(t, dir, "b.yml", "servers:\n  x:\n    url: http://b/mcp\n")
-	if _, err := NewFile(dir, nil, logger).Load(context.Background()); err == nil || !strings.Contains(err.Error(), "both") {
+	if _, err := NewFile(dir, nil, 0, logger).Load(context.Background()); err == nil || !strings.Contains(err.Error(), "both") {
 		t.Errorf("duplicate across files: %v", err)
+	}
+}
+
+func TestPollDetectsChanges(t *testing.T) {
+	dir := t.TempDir()
+	p := writeFile(t, dir, "a.yml", "servers: {}\n")
+	f := NewFile(dir, nil, 10*time.Millisecond, logger)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	got := make(chan string, 10)
+	go f.poll(ctx, func(r string) { got <- r })
+
+	time.Sleep(30 * time.Millisecond)
+	select {
+	case r := <-got:
+		t.Fatalf("unchanged files triggered %q", r)
+	default:
+	}
+	if err := os.WriteFile(p, []byte("servers:\n  x:\n    url: http://x/mcp\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case <-got:
+	case <-time.After(time.Second):
+		t.Fatal("change not detected")
+	}
+	writeFile(t, dir, "b.yml", "")
+	select {
+	case <-got:
+	case <-time.After(time.Second):
+		t.Fatal("new file not detected")
 	}
 }

@@ -157,6 +157,7 @@ Endpoints and API keys are not touched.
 | `DEFAULT_PORT` / `DEFAULT_PATH` | `3000` / `/mcp` | URL defaults for labels |
 | `CONFIG_PATH` | — | File or directory for the file provider |
 | `WATCH_CONFIG` | `true` | Reload files as soon as they change |
+| `WATCH_POLL_INTERVAL` | `5s` | When inotify is unavailable (e.g. the host's `fs.inotify.max_user_instances` is used up), check the files this often instead. `0` leaves changes to `RECONCILE_INTERVAL` |
 | `DEFAULT_NAMESPACES` | — | Comma-separated namespaces for servers that name none |
 | `CREATE_NAMESPACES` | `true` | Create missing namespaces |
 | `ADOPT_EXISTING` | `true` | Take over a server with the same name that mcpwatcher did not create |

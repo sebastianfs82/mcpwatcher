@@ -34,6 +34,9 @@ type Config struct {
 	ConfigPath string
 	// WatchConfig reloads the files as soon as they change.
 	WatchConfig bool
+	// PollInterval is how often the files are checked when inotify is not
+	// available. 0 disables polling.
+	PollInterval time.Duration
 
 	// DefaultNamespaces are used by servers that name no namespaces.
 	DefaultNamespaces []string
@@ -97,6 +100,8 @@ func Load() (*Config, error) {
 	fail(err)
 	cfg.Debounce, err = getDuration("DEBOUNCE", 2*time.Second)
 	fail(err)
+	cfg.PollInterval, err = getDuration("WATCH_POLL_INTERVAL", 5*time.Second)
+	fail(err)
 
 	if cfg.MetaMCPURL == "" {
 		errs = append(errs, "METAMCP_URL is required")
@@ -118,6 +123,9 @@ func Load() (*Config, error) {
 	}
 	if cfg.Debounce < 0 {
 		errs = append(errs, "DEBOUNCE must not be negative")
+	}
+	if cfg.PollInterval < 0 {
+		errs = append(errs, "WATCH_POLL_INTERVAL must not be negative")
 	}
 
 	if len(errs) > 0 {
