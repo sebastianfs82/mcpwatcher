@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.1.2
+
+- `metamcp.scheme` accepts `http` and `https` (case-insensitive) and rejects
+  anything else; documented https use.
+
 ## v0.1.1
 
 - File provider: when inotify cannot be used (for example "too many open

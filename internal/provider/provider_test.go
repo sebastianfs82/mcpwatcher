@@ -74,12 +74,27 @@ func TestLabelsExplicitURLAndNoNamespaces(t *testing.T) {
 	}
 }
 
+func TestLabelsHTTPS(t *testing.T) {
+	s, _, err := newDocker(nil).FromLabels("homeassistant", map[string]string{
+		"metamcp.enabled": "true",
+		"metamcp.scheme":  "HTTPS",
+		"metamcp.port":    "8443",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s.URL != "https://homeassistant:8443/mcp" {
+		t.Errorf("url = %q", s.URL)
+	}
+}
+
 func TestLabelsErrors(t *testing.T) {
 	d := newDocker(nil)
 	for name, labels := range map[string]map[string]string{
 		"stdio":      {"metamcp.type": "stdio"},
 		"bad type":   {"metamcp.type": "grpc"},
 		"bad port":   {"metamcp.port": "x"},
+		"bad scheme": {"metamcp.scheme": "ftp"},
 		"url+port":   {"metamcp.url": "http://a/mcp", "metamcp.port": "1"},
 		"bad name":   {"metamcp.name": "a b"},
 		"underbars":  {"metamcp.name": "a__b"},

@@ -118,9 +118,13 @@ func (d *Docker) FromLabels(containerName string, labels map[string]string) (srv
 		if host == "" {
 			host = containerName
 		}
-		scheme := get("scheme")
-		if scheme == "" {
+		scheme := strings.ToLower(get("scheme"))
+		switch scheme {
+		case "":
 			scheme = "http"
+		case "http", "https":
+		default:
+			return nil, true, fmt.Errorf("invalid %s value %q: want http or https", d.label("scheme"), get("scheme"))
 		}
 		port := d.opts.DefaultPort
 		if p := get("port"); p != "" {

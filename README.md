@@ -75,7 +75,7 @@ when MetaMCP marks it `Secure` behind an `https` `APP_URL`.
 | `metamcp.name` | container name | Server name in MetaMCP (letters, digits, `_`, `-`). Agents see it as the tool prefix |
 | `metamcp.type` | `STREAMABLE_HTTP` | `STREAMABLE_HTTP` (also `http`, `streamable-http`) or `SSE`. STDIO servers run inside MetaMCP and belong in a file |
 | `metamcp.url` | built from the next four | Full URL as MetaMCP reaches the server. Exclusive with `host`, `port`, `path`, `scheme` |
-| `metamcp.scheme` | `http` | |
+| `metamcp.scheme` | `http` | `http` or `https`. For https, MetaMCP (Node.js) must trust the server's certificate: a self-signed or private-CA certificate needs `NODE_EXTRA_CA_CERTS` on the MetaMCP container. Set `metamcp.port` too, since the default port stays `DEFAULT_PORT` |
 | `metamcp.host` | container name | Resolves when MetaMCP and the container share a Docker network |
 | `metamcp.port` | `DEFAULT_PORT` (`3000`) | |
 | `metamcp.path` | `DEFAULT_PATH` (`/mcp`) | Set `/` for servers that answer on the root |
