@@ -1,0 +1,22 @@
+services:
+  mcpwatcher:
+    image: ghcr.io/sebastianfs82/mcpwatcher:latest
+    # build: .   # uncomment to build locally instead
+    environment:
+      # Required: MetaMCP base URL (its internal address works).
+      METAMCP_URL: http://metamcp:12008
+      # Required: a MetaMCP user with a password login. Owns what mcpwatcher creates.
+      METAMCP_EMAIL: admin@example.com
+      METAMCP_PASSWORD: ${METAMCP_PASSWORD}
+      # Optional: namespaces for servers that name none.
+      DEFAULT_NAMESPACES: home
+      # Optional: file or directory with server definitions (STDIO, remote servers).
+      CONFIG_PATH: /config
+      # Optional: log planned changes only.
+      DRY_RUN: "false"
+      LOG_LEVEL: info
+    volumes:
+      # Read-only access to the Docker socket is sufficient.
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./config:/config:ro
+    restart: unless-stopped

@@ -1,0 +1,23 @@
+# Binaries
+/mcpwatcher
+/mcpwatcher.exe
+
+# Build output
+/dist/
+
+# Go toolchain
+*.test
+*.out
+coverage.txt
+
+# IDE / editor
+.idea/
+.vscode/
+*.swp
+*.swo
+*.DS_Store
+
+# Environment files — never commit secrets
+.env
+.env.*
+!.env.example
